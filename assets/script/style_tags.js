@@ -219,6 +219,22 @@ function force_selection(element,start,end) {
 
 window.force_selection = force_selection;
 
+function count_newlines(text,from_end) {
+  let n = 0;
+  while (n < text.length && text[from_end ? text.length-1-n : n] == "\n") n++;
+  return n;
+}
+
+function fit_newlines(text,before,after) {
+  const lead = count_newlines(text,false);
+  const trail = count_newlines(text,true);
+  const body = text.slice(lead, text.length-trail);
+
+  const need_lead = before == "" ? 0 : Math.max(0, lead - count_newlines(before,true));
+  const need_trail = after == "" ? Math.min(trail,1) : Math.max(0, trail - count_newlines(after,false));
+  return "\n".repeat(need_lead) + body + "\n".repeat(need_trail);
+}
+
 function nota_add_style(tag,dropdown=false) {
   let element = document.querySelector(".nota_input");
 
@@ -226,9 +242,10 @@ function nota_add_style(tag,dropdown=false) {
     const selected_text = element.value.substring(nota_pos_start, nota_pos_end);
     let replace_text = constants.TAGS_TO_ADD[tag].replaceAll("$text",() => selected_text);
     if (nota_pos_start == nota_pos_end) replace_text = constants.TAGS_TO_ADD[tag].replaceAll("$text","texto");
+    replace_text = fit_newlines(replace_text, element.value.slice(0, nota_pos_start), element.value.slice(nota_pos_end));
 
     element.value = element.value.slice(0, nota_pos_start) + replace_text + element.value.slice(nota_pos_end);
-  } else element.value += constants.TAGS_TO_ADD[tag].replaceAll("$text","texto");
+  } else element.value += fit_newlines(constants.TAGS_TO_ADD[tag].replaceAll("$text","texto"), element.value, "");
   nota_can_add = false;
   if (tag=="newline") {
     force_selection(element,nota_pos_start+2,nota_pos_start+2);
@@ -257,9 +274,9 @@ window.update_item_values = update_item_values;
 
 export function style_text_with_tags(text,item_data) {
   //SECRET ELEMENTS
-  text = text.replaceAll(/(?<!\\)\{chap_prog_moji}/g,"**$atual {icon:solid:arrow-right} $proximo**<br>{mark:$comeco:$moji:$fim:barra}<br>{mark:$comeco:$moji:$fim:simples} ({mark:$comeco:$moji:$fim:porcentagem})");
-  text = text.replaceAll(/(?<!\\)\{chap_prog_page}/g,"**$atual {icon:solid:arrow-right} $proximo**<br>{mark:$comeco:$pages:$fim:barra}<br>{mark:$comeco:$pages:$fim:simples} ({mark:$comeco:$pages:$fim:porcentagem})");
-  text = text.replaceAll(/(?<!\\)\{chap_prog_arc}/g,"**$atual {icon:solid:arrow-right} $proximo**<br>{mark:$comeco:$atual_real:$fim:barra}<br>{mark:$comeco:$atual_real:$fim:simples} ({mark:$comeco:$atual_real:$fim:porcentagem})<hr>{mark:$comeco_real:$atual_real:$fim:simples}");
+  text = text.replaceAll(/(?<!\\)\{chap_prog_moji}/g,"**$atual {icon:solid:arrow-right} $proximo**\n{mark:$comeco:$moji:$fim:barra}\n{mark:$comeco:$moji:$fim:simples} ({mark:$comeco:$moji:$fim:porcentagem})");
+  text = text.replaceAll(/(?<!\\)\{chap_prog_page}/g,"**$atual {icon:solid:arrow-right} $proximo**\n{mark:$comeco:$pages:$fim:barra}\n{mark:$comeco:$pages:$fim:simples} ({mark:$comeco:$pages:$fim:porcentagem})");
+  text = text.replaceAll(/(?<!\\)\{chap_prog_arc}/g,"**$atual {icon:solid:arrow-right} $proximo**\n{mark:$comeco:$atual_real:$fim:barra}\n{mark:$comeco:$atual_real:$fim:simples} ({mark:$comeco:$atual_real:$fim:porcentagem})\n\n---\n{mark:$comeco_real:$atual_real:$fim:simples}");
   text = text.replaceAll(/(?<!\\)\{mashutan}/g,"<img src='assets/img/mashutan.png' class='w-[59px] h-[68px] inline'>");
   text = text.replaceAll(/(?<!\\)\{mashutan_med}/g,"<img src='assets/img/mashutan.png' class='w-[131px] h-[151px] inline'>");
   text = text.replaceAll(/(?<!\\)\{mashutan_big}/g,"<img src='assets/img/mashutan.png' class='w-[227px] h-[262px] inline'>");
@@ -268,18 +285,10 @@ export function style_text_with_tags(text,item_data) {
   text = text.replaceAll(/(?<!\\)\{iichan_face}/g,"<img src='assets/img/iichan_face.png' class='w-[96px] h-[103px] inline'>");
   text = text.replaceAll(/(?<!\\)\{eto_bleh}/g,"<img src='https://media.tenor.com/XnGK5CaQTt4AAAAd/ah-eto-bleh-anime.gif' class='w-full'>");
 
-  text = text.replaceAll(/(?<!\\)\{stars-0}/g,"{icon:star:regular}{icon:star:regular}{icon:star:regular}{icon:star:regular}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-1}/g,"{icon:star:solid}{icon:star:regular}{icon:star:regular}{icon:star:regular}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-2}/g,"{icon:star:solid}{icon:star:solid}{icon:star:regular}{icon:star:regular}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-3}/g,"{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star:regular}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-4}/g,"{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-5}/g,"{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star:solid}");
-
-  text = text.replaceAll(/(?<!\\)\{stars-0.5}/g,"{icon:star-half-stroke:solid}{icon:star:regular}{icon:star:regular}{icon:star:regular}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-1.5}/g,"{icon:star:solid}{icon:star-half-stroke:solid}{icon:star:regular}{icon:star:regular}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-2.5}/g,"{icon:star:solid}{icon:star:solid}{icon:star-half-stroke:solid}{icon:star:regular}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-3.5}/g,"{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star-half-stroke:solid}{icon:star:regular}");
-  text = text.replaceAll(/(?<!\\)\{stars-4.5}/g,"{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star:solid}{icon:star-half-stroke:solid}");
+  text = text.replace(
+    /(?<!\\)\{stars-(\d|\d.\d)}/g,
+    (match, number) => get_stars_icons(number)
+  );
 
   //VALORES PADRÕES
   const total_minutos = (Number(item_data.progresso) || 0) * (Number(item_data.prog_min) || 0);
@@ -666,6 +675,29 @@ function star_option_show_full(star) {
 function star_option_show_half(star) {
   star.classList.toggle("hidden!", false);
   star.classList.toggle("inline-block!", true);
+}
+
+function get_stars_icons(string) {
+  let first = Number(string.split(".")[0]);
+  let second = Number(string.split(".")[1] ?? 0);
+  let left = 0;
+  let result = "";
+
+  if (second > 0) second = 5;
+  if (first < 0) first = 0;
+  if (first > 4 && second > 0) second = 0;
+  if (first > 5) first = 5;
+
+  for (let i = 0; i < first; i++) result += "{icon:star:solid}";
+
+  left = 5 - first;
+  if (second == "5") {
+    left = 4 - first;
+    result += "{icon:star-half-stroke:solid}";
+  }
+
+  for (let i = 0; i < left; i++) result += "{icon:star:regular}";
+  return result;
 }
 
 //DOCS
