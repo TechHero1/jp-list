@@ -370,6 +370,15 @@
             </div>
         </div>
 
+        <div class="p-3 flex flex-col gap-3 w-full md:w-[clamp(300px,80%,1300px)]">
+            <label for="new_tag_input">Tags</label>
+            <div class="item_tags_options flex flex-wrap gap-2 max-h-48 overflow-y-auto"></div>
+            <div class="flex flex-row gap-3">
+                <input class="new_tag_input textinput h-[42px] w-full" type="text" id="new_tag_input" name="new_tag" maxlength="40" autocomplete="off" placeholder="Buscar uma tag ou criar uma nova (Enter)" oninput="render_form_tags()" onkeydown="if (event.key === 'Enter') { event.preventDefault(); add_tag_from_form(); }">
+                <button type="button" class="button h-[42px] w-max whitespace-nowrap" onclick="add_tag_from_form()"><i class="fa-solid fa-plus"></i> Adicionar</button>
+            </div>
+        </div>
+
         <hr class="border-border">
 
         <div class="p-3 flex flex-col md:flex-row gap-3 md:gap-10 items-stretch w-full md:w-[clamp(300px,80%,1300px)]">
@@ -830,7 +839,7 @@
                                 <a tabindex="0" role="menuitem" class="block px-4 py-2 text-sm text-content-dropdown hover:bg-background-dropdown transition-all duration-150 cursor-pointer" onclick="change_filter('Short Story','')"><span class="icon_tipo_shortstory hidden"><i class="fa-solid fa-check"></i> </span>Short Story</a>
                                 <a tabindex="0" role="menuitem" class="block px-4 py-2 text-sm text-content-dropdown hover:bg-background-dropdown transition-all duration-150 cursor-pointer" onclick="change_filter('Ensaio','')"><span class="icon_tipo_ensaio hidden"><i class="fa-solid fa-check"></i> </span>Ensaio</a>
                             </div>
-                            <div role="none" class="custom_all_filters py-1">
+                            <div role="none" class="custom_all_filters py-1 [&:has(+.hidden)]:border-b-0">
                                 <a tabindex="0" role="menuitem" class="block px-4 py-2 text-sm text-content-dropdown hover:bg-background-dropdown transition-all duration-150 cursor-pointer" onclick="change_filter('Personalizados','')"><span class="icon_tipo_custom hidden"><i class="fa-solid fa-check"></i> </span>Todos os personalizados</a>
                             </div>
                             <div role="none" class="custom_each_filters py-1 hidden">
@@ -852,6 +861,23 @@
                         </div>
                     </div>
 
+                    <div role="none" class="tag_filters_area divide-y divide-border hidden">
+                        <div role="none" class="tag_all_filter py-1"></div>
+                        <div role="group" aria-label="Tags" class="tag_each_filters py-1"></div>
+                    </div>
+
+                </div>
+            </div>
+
+            <div class="tags_dropdown_area md:relative inline-block">
+                <button class="button" aria-label="Gerenciar tags" title="Gerenciar tags" onclick="switch_tags_dropdown()"><i class="fa-solid fa-tags"></i></button>
+                <div class="tags_dropdown absolute right-0 z-10 mt-2 w-full max-h-[400px] overflow-y-auto md:w-112 origin-top-right divide-y divide-border rounded-md bg-background-content shadow-lg ring-1 ring-content/5 focus:outline-hidden hidden">
+                    <div class="px-4 pt-3 pb-1 text-sm font-bold">Tags</div>
+                    <div class="tags_manager_list py-1"></div>
+                    <div class="flex flex-row gap-2 px-3 py-3">
+                        <input type="text" class="manager_new_tag_input textinput h-[34px] w-full text-sm" maxlength="40" autocomplete="off" aria-label="Nome da nova tag" placeholder="Nova tag" onkeydown="if (event.key === 'Enter') { event.preventDefault(); add_tag_from_manager(); }">
+                        <button type="button" class="button h-[34px] w-max whitespace-nowrap py-0!" onclick="add_tag_from_manager()"><i class="fa-solid fa-plus"></i> Criar</button>
+                    </div>
                 </div>
             </div>
 
@@ -918,7 +944,7 @@
         </div>
         <div class="px-2 pb-1 flex flex-col gap-1">
             <label class="sr-only" for="search_input">Buscar na lista</label>
-            <input type="search" id="search_input" class="search_input textinput w-full md:w-[clamp(300px,50%,600px)]" placeholder="Buscar por título ou formato..." oninput="search_list(this.value)" autocomplete="off">
+            <input type="search" id="search_input" class="search_input textinput w-full md:w-[clamp(300px,50%,600px)]" placeholder="Buscar por título, formato ou tag..." oninput="search_list(this.value)" autocomplete="off">
             <p class="list_count text-description text-sm" aria-live="polite"></p>
         </div>
         <div class="content_list p-2 grid grid-cols-1 md:grid-cols-3 2xl:grid-cols-4 gap-2">

@@ -14,6 +14,8 @@ export var list = {
   "values_open": false,
   "debug_mode": false,
   "last_filter": ['Tudo_tipo','Tudo_status'],
+  "tags": [],
+  "last_tags_filter": [],
   "view_mode": ['add','normal'],
   "manual_order": []
 };
@@ -48,6 +50,8 @@ function normalize_list(data) {
     item.custom_media_color = util.safe_color(item.custom_media_color, constants.SITE_COLORS.default);
   }
 
+  normalize_tags(data);
+
   //id errado -> refaz ids e ordem manual
   const ids = data.itens.map(item => Number(item.id));
   const ids_valid = ids.every(Number.isInteger) && new Set(ids).size === ids.length;
@@ -72,6 +76,31 @@ function normalize_list(data) {
   if (!Array.isArray(data.view_mode) || data.view_mode.length < 2 || !VIEW_MODES.includes(data.view_mode[0])) data.view_mode = ['add','normal'];
 
   return data;
+}
+
+//tags (cada item só tem as próprias tags)
+function normalize_tags(data) {
+  const defined = [];
+  const canonical = name => {
+    const clean = clean_tag(name);
+    if (clean == "") return "";
+    const found = defined.find(tag => tag.toLowerCase() == clean.toLowerCase());
+    if (found) return found;
+    defined.push(clean);
+    return clean;
+  };
+
+  if (Array.isArray(data.tags)) data.tags.forEach(canonical);
+
+  for (const item of data.itens) {
+    const own = Array.isArray(item.tags) ? item.tags.map(canonical).filter(name => name != "") : [];
+    item.tags = [...new Set(own)];
+  }
+
+  data.tags = defined;
+  data.last_tags_filter = Array.isArray(data.last_tags_filter)
+    ? [...new Set(data.last_tags_filter.map(name => defined.find(tag => tag.toLowerCase() == clean_tag(name).toLowerCase())).filter(Boolean))]
+    : [];
 }
 
 //UPDATE LEGACY DATA (MIGRAR E REINDEX)
@@ -216,6 +245,10 @@ function edit_item(id, event) {
     nota.update_preview();
     check_selected_type(list.itens[id].tipo);
   }
+
+  form_tags = id == "new" ? [] : [...(list.itens[id].tags ?? [])];
+  document.querySelector(".new_tag_input").value = "";
+  render_form_tags();
 }
 
 window.edit_item = edit_item;
@@ -237,6 +270,7 @@ function read_form() {
     "tipo": document.querySelector(".tipo_input").value,
     "custom_media_name": document.querySelector(".custom_media_name_input").value.trim(),
     "custom_media_color": util.safe_color(document.querySelector(".custom_media_color_input").value, constants.SITE_COLORS.default),
+    "tags": list.tags.filter(tag => form_tags.includes(tag)),
     "dados": {
       "titulo": document.querySelector(".name_input").value.trim(),
       "status": document.querySelector(".status_input").value,
@@ -318,9 +352,8 @@ function cancel_item(){
 
 window.cancel_item = cancel_item;
 
-//IMPORTAR / EXPORTAR
+//IMPORTAR / EXPORTAR (E RASCUNHO)
 
-//importar e rascunho
 function apply_loaded_list(data, name, dirty = false) {
   list = normalize_list(data);
   migrate_legacy_data();
@@ -331,7 +364,10 @@ function apply_loaded_list(data, name, dirty = false) {
   const search_input = document.querySelector(".search_input");
   if (search_input) search_input.value = "";
 
+  const saved_tags = [...list.last_tags_filter];
   change_filter(list.last_filter[0],list.last_filter[1],false);
+  cur_filter_tags = saved_tags;
+  list.last_tags_filter = [...saved_tags];
   process_order_list(list.view_mode[0],list.view_mode[1]);
   document.querySelector(".file_name_input").value = name;
   remote_open_tab('Visualizar');
@@ -525,6 +561,7 @@ function create_name_filters() {
 }
 
 //FILTERS
+
 var cur_filter_tipo = "Tudo_tipo";
 var cur_filter_status = "Tudo_status";
 
@@ -541,6 +578,10 @@ window.switch_filter = switch_filter;
 function change_filter(filter_tipo,filter_status,reload=true) {
   if (filter_tipo != "") cur_filter_tipo = filter_tipo;
   if (filter_status != "") cur_filter_status = filter_status;
+
+  if (filter_tipo == "Tudo_tipo" && filter_status == "Tudo_status") cur_filter_tags = [];
+  list.last_tags_filter = [...cur_filter_tags];
+
   if (reload) process_order_list(list.view_mode[0],list.view_mode[1]);
   list.last_filter = [cur_filter_tipo,cur_filter_status];
   util.mark_dirty();
@@ -674,6 +715,296 @@ function update_filter_checks() {
   }
 }
 
+//TAGS
+
+const TAG_MAX_LENGTH = 40;
+
+var form_tags = [];
+var cur_filter_tags = [];
+
+//espaços repetidos -> um só
+function clean_tag(name) {
+  return String(name ?? "").replace(/\s+/g, " ").trim().slice(0, TAG_MAX_LENGTH).trim();
+}
+
+//existe (insensitive) ou undefined
+function find_tag(name) {
+  const key = clean_tag(name).toLowerCase();
+  return list.tags.find(tag => tag.toLowerCase() == key);
+}
+
+function tag_counts() {
+  const counts = new Map();
+  for (const item of list.itens) for (const name of item.tags ?? []) counts.set(name, (counts.get(name) ?? 0) + 1);
+  return counts;
+}
+
+function tag_count(name) {
+  return tag_counts().get(name) ?? 0;
+}
+
+//cria a tag se ainda não existir (se inválido -> "")
+function define_tag(name) {
+  const clean = clean_tag(name);
+  if (clean == "") return "";
+  const existing = find_tag(clean);
+  if (existing) return existing;
+  list.tags.push(clean);
+  util.mark_dirty();
+  return clean;
+}
+
+function rename_tag(old_name, new_name) {
+  const clean = clean_tag(new_name);
+  if (clean == "" || clean == old_name) return false;
+
+  const existing = find_tag(clean);
+  if (existing && existing != old_name) {
+    util.show_message(`Já existe uma tag chamada "${existing}".`, "error");
+    return false;
+  }
+
+  const swap = names => names.map(name => name == old_name ? clean : name);
+  list.tags = swap(list.tags);
+  for (const item of list.itens) item.tags = swap(item.tags ?? []);
+  form_tags = swap(form_tags);
+  cur_filter_tags = swap(cur_filter_tags);
+
+  util.mark_dirty();
+  refresh_tag_ui();
+  return true;
+}
+
+function delete_tag(name) {
+  const count = tag_count(name);
+  const message = count > 0
+    ? `Deletar a tag "${name}"? Ela será removida de ${count} ${count == 1 ? "item" : "itens"}.`
+    : `Deletar a tag "${name}"?`;
+  if (!confirm(message)) return;
+
+  const drop = names => names.filter(tag => tag != name);
+  list.tags = drop(list.tags);
+  for (const item of list.itens) item.tags = drop(item.tags ?? []);
+  form_tags = drop(form_tags);
+  cur_filter_tags = drop(cur_filter_tags);
+
+  util.mark_dirty();
+  refresh_tag_ui();
+}
+
+//atualiza tudo que mostra tags (lista, filtro, gerenciador e editar)
+function refresh_tag_ui() {
+  render_form_tags();
+  render_tag_manager();
+  process_order_list(list.view_mode[0],list.view_mode[1]);
+}
+
+function tags_html(item) {
+  const tags = item.tags ?? [];
+  if (tags.length == 0) return "";
+  const chips = tags.map(name => `<span class="item_tag rounded-full border border-black/30 bg-black/10 px-2 text-xs text-content-list max-w-full overflow-hidden text-ellipsis whitespace-nowrap">${util.escape_text(name)}</span>`).join("");
+  return `<div class="item_tags flex flex-wrap gap-1 pt-2">${chips}</div>`;
+}
+
+//TAGS - EDITAR
+
+function render_form_tags() {
+  const container = document.querySelector(".item_tags_options");
+  container.replaceChildren();
+
+  if (list.tags.length == 0) {
+    const empty = document.createElement("p");
+    empty.className = "text-description text-sm";
+    empty.textContent = "Nenhuma tag criada ainda. Crie a primeira abaixo.";
+    container.append(empty);
+    return;
+  }
+
+  //o campo de baixo também filtra as tags mostradas
+  const query = normalize_search(document.querySelector(".new_tag_input").value).trim();
+  const shown = list.tags.filter(name => query == "" || normalize_search(name).includes(query) || form_tags.includes(name));
+  if (shown.length == 0) {
+    const none = document.createElement("p");
+    none.className = "text-description text-sm";
+    none.textContent = "Nenhuma tag encontrada. Aperte Enter para criar \"" + clean_tag(document.querySelector(".new_tag_input").value) + "\".";
+    container.append(none);
+    return;
+  }
+
+  for (const name of shown) {
+    const on = form_tags.includes(name);
+    const chip = document.createElement("button");
+    chip.type = "button";
+    chip.className = "tag_chip cursor-pointer rounded-full border px-3 py-1 text-sm transition-all duration-150 max-w-full overflow-hidden text-ellipsis whitespace-nowrap "
+      + (on ? "border-transparent bg-navbar text-navbar-content" : "border-border bg-background-content text-content hover:bg-button-hover");
+    chip.setAttribute("aria-pressed", String(on));
+    chip.addEventListener("click", () => toggle_form_tag(name));
+    if (on) {
+      const check = document.createElement("i");
+      check.className = "fa-solid fa-check";
+      check.setAttribute("aria-hidden", "true");
+      chip.append(check, " ");
+    }
+    chip.append(document.createTextNode(name));
+    container.append(chip);
+  }
+}
+
+function toggle_form_tag(name) {
+  form_tags = form_tags.includes(name) ? form_tags.filter(tag => tag != name) : [...form_tags, name];
+  render_form_tags();
+}
+
+function add_tag_from_form() {
+  const input = document.querySelector(".new_tag_input");
+  const name = define_tag(input.value);
+  if (name == "") return;
+  if (!form_tags.includes(name)) form_tags.push(name);
+  input.value = "";
+  render_form_tags();
+  render_tag_manager();
+  create_tag_filters();
+  input.focus();
+}
+
+window.add_tag_from_form = add_tag_from_form;
+window.render_form_tags = render_form_tags;
+
+//TAGS - FILTROS
+
+function create_tag_filters() {
+  const area = document.querySelector(".tag_filters_area");
+  const container = document.querySelector(".tag_each_filters");
+  container.replaceChildren();
+  area.classList.toggle("hidden", list.tags.length == 0);
+
+  const make_link = (label, on_click, checked, extra = "") => {
+    const link = document.createElement("a");
+    link.className = "block px-4 py-2 text-sm text-content-dropdown hover:bg-background-dropdown transition-all duration-150 cursor-pointer overflow-hidden text-ellipsis " + extra;
+    link.tabIndex = 0;
+    link.setAttribute("role", "menuitemcheckbox");
+    link.setAttribute("aria-checked", String(checked));
+    link.addEventListener("click", on_click);
+    link.addEventListener("keydown", e => { if (e.key == "Enter" || e.key == " ") { e.preventDefault(); link.click(); } });
+
+    const check = document.createElement("span");
+    check.className = checked ? "" : "hidden";
+    check.innerHTML = '<i class="fa-solid fa-check"></i> ';
+    link.append(check, document.createTextNode(label));
+    return link;
+  };
+
+  document.querySelector(".tag_all_filter").replaceChildren(
+    make_link("Todas as tags", () => clear_tag_filter(), cur_filter_tags.length == 0)
+  );
+  for (const name of list.tags) container.append(make_link(name, () => toggle_tag_filter(name), cur_filter_tags.includes(name)));
+}
+
+function toggle_tag_filter(name) {
+  cur_filter_tags = cur_filter_tags.includes(name) ? cur_filter_tags.filter(tag => tag != name) : [...cur_filter_tags, name];
+  apply_tag_filter();
+}
+
+function clear_tag_filter() {
+  cur_filter_tags = [];
+  apply_tag_filter();
+}
+
+function apply_tag_filter() {
+  list.last_tags_filter = [...cur_filter_tags];
+  util.mark_dirty();
+  process_order_list(list.view_mode[0],list.view_mode[1]);
+}
+
+//TAGS - GERENCIADOR DROPDOWN
+
+function switch_tags_dropdown() {
+  const dropdown = document.querySelector(".tags_dropdown");
+  dropdown.classList.toggle("hidden");
+  if (!dropdown.classList.contains("hidden")) {
+    render_tag_manager();
+    document.querySelector(".manager_new_tag_input").focus();
+  }
+}
+
+window.switch_tags_dropdown = switch_tags_dropdown;
+
+window.addEventListener('click', function(e){
+  if (!e.composedPath().includes(document.querySelector('.tags_dropdown_area'))) {
+    document.querySelector(".tags_dropdown").classList.add('hidden');
+  }
+});
+
+function render_tag_manager() {
+  const container = document.querySelector(".tags_manager_list");
+  container.replaceChildren();
+
+  if (list.tags.length == 0) {
+    const empty = document.createElement("p");
+    empty.className = "px-4 py-2 text-sm text-description";
+    empty.textContent = "Nenhuma tag criada ainda.";
+    container.append(empty);
+    return;
+  }
+
+  const counts = tag_counts();
+  for (const name of list.tags) {
+    const row = document.createElement("div");
+    row.className = "flex flex-row items-center gap-2 px-3 py-1";
+    row.dataset.tag = name;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.maxLength = TAG_MAX_LENGTH;
+    input.value = name;
+    input.className = "textinput h-[34px] w-full text-sm";
+    input.setAttribute("aria-label", `Renomear a tag ${name}`);
+    input.addEventListener("keydown", e => {
+      if (e.key == "Enter") { e.preventDefault(); input.blur(); }
+      if (e.key == "Escape") { e.stopPropagation(); input.value = row.dataset.tag; input.blur(); }
+    });
+    //change dispara ao sair do campo ou apertar Enter
+    input.addEventListener("change", () => {
+      if (!rename_tag(row.dataset.tag, input.value)) input.value = row.dataset.tag;
+    });
+
+    const count = document.createElement("span");
+    count.className = "text-xs text-description whitespace-nowrap";
+    const total = counts.get(name) ?? 0;
+    count.textContent = total + (total == 1 ? " item" : " itens");
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "button button-danger px-[0.6rem]! py-[0.3rem]!";
+    remove.title = `Deletar a tag ${name}`;
+    remove.setAttribute("aria-label", `Deletar a tag ${name}`);
+    remove.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
+    remove.addEventListener("click", () => delete_tag(row.dataset.tag));
+
+    row.append(input, count, remove);
+    container.append(row);
+  }
+}
+
+function add_tag_from_manager() {
+  const input = document.querySelector(".manager_new_tag_input");
+  const clean = clean_tag(input.value);
+  if (clean == "") return;
+  const existing = find_tag(clean);
+  if (existing) {
+    util.show_message(`Já existe uma tag chamada "${existing}".`, "error");
+    return;
+  }
+  define_tag(clean);
+  input.value = "";
+  render_tag_manager();
+  render_form_tags();
+  create_tag_filters();
+  input.focus();
+}
+
+window.add_tag_from_manager = add_tag_from_manager;
+
 //BUSCA
 
 var search_query = "";
@@ -697,7 +1028,7 @@ window.search_list = search_list;
 function matches_search(item) {
   if (search_query == "") return true;
   const item_tipo = item.tipo == "Personalizado" ? item.custom_media_name : item.tipo;
-  return normalize_search(item.dados.titulo + " " + item_tipo).includes(search_query);
+  return normalize_search(item.dados.titulo + " " + item_tipo + " " + (item.tags ?? []).join(" ")).includes(search_query);
 }
 
 function update_list_count(shown) {
@@ -731,11 +1062,17 @@ function load_list() {
   const tipo_set = is_named_filter ? null : filter_set(cur_filter_tipo);
   const status_set = filter_set(cur_filter_status);
 
+  //tags selecionadas que não existem mais saem do filtro
+  cur_filter_tags = cur_filter_tags.filter(name => list.tags.includes(name));
+  list.last_tags_filter = [...cur_filter_tags];
+
   const cards = [];
   for (const item of ordered_list) {
     const tipo_ok = is_named_filter ? item.custom_media_name == cur_filter_tipo : (tipo_set == null || tipo_set.has(item.tipo));
     if (!tipo_ok) continue;
     if (status_set != null && !status_set.has(item.dados.status)) continue;
+    //item bate com todas as tags do filtro
+    if (cur_filter_tags.length > 0 && !cur_filter_tags.every(name => (item.tags ?? []).includes(name))) continue;
     if (!matches_search(item)) continue;
     cards.push(card_html(item));
   }
@@ -743,6 +1080,7 @@ function load_list() {
   document.querySelector(".content_list").innerHTML = cards.join("");
   update_list_count(cards.length);
   create_name_filters();
+  create_tag_filters();
 }
 
 function card_html(item) {
@@ -827,6 +1165,7 @@ function manage_item_strings(item) {
       <p class="flex flex-row gap-2 items-center">${volumes_string}</p>
       <p>${tempo}</p>
       <p>${moji}</p>
+      ${tags_html(item)}
     </div>`;
 
   return result;
@@ -916,6 +1255,7 @@ function update_preview_image() {
 window.update_preview_image = update_preview_image;
 
 //PROCESS LIST ORDER
+
 function switch_order() {
   if (document.querySelector(".order_dropdown").classList.contains('hidden')) {
     document.querySelector(".order_dropdown").classList.remove('hidden');
