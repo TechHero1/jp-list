@@ -164,6 +164,7 @@
             <button class="tablinks cursor-pointer p-3 bg-inherit transition-all duration-150" onclick="open_tab(event, 'Arquivo')" id="Arquivo_tab" aria-label="Arquivo" title="Arquivo"><i class="fa-solid fa-file-pen"></i></button>
             <button class="tablinks cursor-pointer p-3 bg-inherit transition-all duration-150" onclick="open_tab(event, 'Visualizar');fetch_custom_info()" id="Visualizar_tab" aria-label="Lista" title="Lista"><i class="fa-solid fa-database"></i></button>
             <button class="tablinks cursor-pointer p-3 bg-inherit transition-all duration-150" onclick="open_tab(event, 'Estatísticas');gerar_stats()" id="Estatísticas_tab" aria-label="Estatísticas" title="Estatísticas"><i class="fa-solid fa-chart-simple"></i></button>
+            <button class="tablinks cursor-pointer p-3 bg-inherit transition-all duration-150" onclick="open_tab(event, 'Conjuntos');gerar_conjuntos()" id="Conjuntos_tab" aria-label="Conjuntos" title="Conjuntos"><i class="fa-solid fa-layer-group"></i></button>
             <button class="tablinks cursor-pointer p-3 bg-inherit transition-all duration-150 hidden" onclick="open_tab(event, 'Editar')" id="Editar_tab" aria-label="Editar item" title="Editar item"><i class="fa-solid fa-pencil"></i></button>
             <button class="tablinks cursor-pointer p-3 bg-inherit transition-all duration-150" onclick="open_tab(event, 'Streaming');fetch_streaming_items();update_streaming_config()" id="Streaming_tab" aria-label="Conteúdos oficiais" title="Conteúdos oficiais"><i class="fa-solid fa-book"></i></button>
             <button class="tablinks cursor-pointer p-3 bg-inherit transition-all duration-150 iichan_tab hidden" onclick="open_tab(event, 'Apoio')" id="Apoio_tab" aria-label="Apoio" title="Apoio"><i class="fa-regular fa-heart"></i></button>
@@ -309,6 +310,10 @@
             </div>
 
         </div>
+    </div>
+
+    <div id="Conjuntos" class="tabcontent rounded-md m-2 sm:p-5 bg-background-content shadow-md hidden">
+        <div class="conjuntos_list p-2 grid grid-cols-1 md:grid-cols-3 2xl:grid-cols-4 gap-2"></div>
     </div>
 
     <div id="Editar" class="tabcontent rounded-md m-2 sm:p-5 bg-background-content shadow-md hidden">

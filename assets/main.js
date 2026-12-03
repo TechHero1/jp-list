@@ -1,6 +1,7 @@
 import * as manage from "./script/manage.js";
 import * as streamings from "./script/streamings.js";
 import * as stats from "./script/stats.js";
+import * as conjuntos from "./script/conjuntos.js";
 
 function remote_open_tab(tab_name) {
   if (!document.body.contains(document.getElementById(tab_name))) return remote_open_tab("Erro");

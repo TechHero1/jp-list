@@ -916,6 +916,22 @@ function apply_tag_filter() {
   process_order_list(list.view_mode[0],list.view_mode[1]);
 }
 
+//abre a Lista só com os itens de uma tag (zera busca, formato e status)
+function show_only_tag(name) {
+  if (!list.tags.includes(name)) return;
+
+  search_query = "";
+  const search_input = document.querySelector(".search_input");
+  if (search_input) search_input.value = "";
+
+  change_filter("Tudo_tipo", "Tudo_status", false);
+  cur_filter_tags = [name];
+  apply_tag_filter();
+  remote_open_tab('Visualizar');
+}
+
+window.show_only_tag = show_only_tag;
+
 //TAGS - GERENCIADOR DROPDOWN
 
 function switch_tags_dropdown() {
@@ -1089,7 +1105,7 @@ function card_html(item) {
   const img_html = img == "" ? "" : `<img src="${util.escape_attr(img)}" alt="Capa de ${util.escape_attr(item.dados.titulo)}" loading="lazy" decoding="async" class="w-[170px] h-[225px] aspect-[1/1.33] object-contain">`;
 
   return `
-    <div style="background-color:${bg_color}" class="flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list cursor-pointer transition-all duration-150 group/title hover:border-border-list-hover text-content-list" id="${item.id}" onclick="edit_item(this.id, event)">
+    <div class="bg-[${bg_color}] flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list cursor-pointer transition-all duration-150 group/title hover:border-border-list-hover text-content-list" id="${item.id}" onclick="edit_item(this.id, event)">
       <div class="p-1 flex flex-row gap-2">
         ${img_html}
         ${manage_item_strings(item)}
@@ -1185,7 +1201,7 @@ function get_time(item) {
   }
 }
 
-function get_bg_color(item) {
+export function get_bg_color(item) {
   if (!list.cores) return constants.SITE_COLORS.default;
 
   if (item.tipo == "Personalizado") return item.custom_media_color;
@@ -1364,7 +1380,7 @@ function load_manual_items(temp_list=[]) {
     if (item_tipo == "Personalizado") item_tipo = item.custom_media_name;
 
     return `
-      <div style="background-color:${util.safe_color(get_bg_color(item), constants.SITE_COLORS.default)}" class="flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list transition-all duration-150 group/title hover:border-border-list-hover text-content-list">
+      <div class="bg-[${util.safe_color(get_bg_color(item), constants.SITE_COLORS.default)}] flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list transition-all duration-150 group/title hover:border-border-list-hover text-content-list">
         <div class="p-1 flex flex-col sm:flex-row gap-2 item-center w-full">
           <div class="flex flex-row gap-2 items-center w-full">
             ${item_img}
