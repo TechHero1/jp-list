@@ -1102,7 +1102,10 @@ function load_list() {
 function card_html(item) {
   const bg_color = util.safe_color(get_bg_color(item), constants.SITE_COLORS.default);
   const img = util.safe_image_src(item.dados.img);
-  const img_html = img == "" ? "" : `<img src="${util.escape_attr(img)}" alt="Capa de ${util.escape_attr(item.dados.titulo)}" loading="lazy" decoding="async" class="w-[170px] h-[225px] aspect-[1/1.33] object-contain">`;
+  const img_html = img == "" ? "" : `
+    <div class="item_capa flex-1">
+      <img src="${util.escape_attr(img)}" alt="Capa de ${util.escape_attr(item.dados.titulo)}" loading="lazy" decoding="async" class="w-[170px] h-[225px] aspect-[1/1.33] object-contain">
+    </div>`;
 
   return `
     <div class="bg-[${bg_color}] flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list cursor-pointer transition-all duration-150 group/title hover:border-border-list-hover text-content-list" id="${item.id}" onclick="edit_item(this.id, event)">
@@ -1110,28 +1113,32 @@ function card_html(item) {
         ${img_html}
         ${manage_item_strings(item)}
       </div>
-      <div class="nota_div p-1">${nota.get_nota(item)}</div>
-    </div>
-    `;
+      <div class="nota_div p-1">
+        ${nota.get_nota(item)}
+      </div>
+    </div>`;
 }
 
 function manage_item_strings(item) {
   let final = "";
-  if (item.dados.final > 0) final = ` de ${nf.format(item.dados.final)}`;
+  if (item.dados.final > 0) final = `/${nf.format(item.dados.final)}`;
 
   let repeticoes = "";
   if (item.dados.repeticoes > 0) repeticoes = ` - <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ${nf.format(item.dados.repeticoes)}`;
 
-  let progresso_string = "";
+  let progresso_string = nf.format(item.dados.progresso) + final;
   let volumes_string = "";
 
   const singular = constants.STRINGS_BY_TYPE.singular[item.tipo] ?? "";
   const plural = constants.STRINGS_BY_TYPE.plural[item.tipo] ?? "";
 
-  if ((item.dados.progresso == 1 && item.dados.final == 0) || item.dados.final == 1) {
-    progresso_string = nf.format(item.dados.progresso) + final + singular;
+  if (item.dados.final == 0) {
+    if (item.dados.progresso <= 1) {
+      progresso_string = nf.format(item.dados.progresso) + singular;
+    } else {
+      progresso_string = nf.format(item.dados.progresso) + plural;
+    }
   }
-  else progresso_string = nf.format(item.dados.progresso) + final + plural;
 
   if (constants.STRINGS_BY_TYPE.volumes.includes(item.tipo)) {
     if (item.dados.volumes <= 1) volumes_string = nf.format(item.dados.volumes) + " volume";
@@ -1153,11 +1160,11 @@ function manage_item_strings(item) {
   if (item.dados.status == "Completo" || item.dados.status == "Planejo" || item.dados.status == "Abandonado" || item.dados.status == "Pausado") add_button = "";
   if (Number(item.dados.final) > 0 && Number(item.dados.progresso) >= Number(item.dados.final)) add_button = "";
 
-  let progresso = progresso_string + add_button;
+  let progresso = `<span class="flex-1">${progresso_string}</span>${add_button}`;
 
   let progress_element = "";
   if (item.dados.progresso > 0 && item.dados.final > 0) {
-    progress_element = `<div class="py-1"><progress class="rounded-md shadow-md border border-gray-400" aria-label="Progresso" value="${item.dados.progresso}" max="${item.dados.final}"></progress></div>`;
+    progress_element = `<progress class="rounded-md shadow-md border border-gray-400 mb-1" aria-label="Progresso" value="${item.dados.progresso}" max="${item.dados.final}"></progress>`;
   }
 
   let moji = "";
@@ -1170,17 +1177,26 @@ function manage_item_strings(item) {
   if (item.tipo == "Personalizado") item_tipo = item.custom_media_name;
 
   let result = `
-    <div class="w-full">
-      <b>${util.escape_text(item.dados.titulo)}</b>
-      <button type="button" aria-label="Editar item" title="Editar" class="pl-2 float-right sm:opacity-0 group-hover/title:opacity-100 focus:opacity-100 cursor-pointer"><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
-      <br><br>
-      <p class="overflow-hidden text-ellipsis">${util.escape_text(item_tipo)}</p>
-      <p>${util.escape_text(item.dados.status)}${repeticoes}</p>
-      <p class="flex flex-row gap-2 items-center">${progresso}</p>
-      <p>${progress_element}</p>
-      <p class="flex flex-row gap-2 items-center">${volumes_string}</p>
-      <p>${tempo}</p>
-      <p>${moji}</p>
+    <div class="item_info flex-1 flex flex-col gap-3">
+      <div class="item_title">
+        <b>${util.escape_text(item.dados.titulo)}</b>
+        <button type="button" aria-label="Editar item" title="Editar" class="pl-2 float-right sm:opacity-0 group-hover/title:opacity-100 focus:opacity-100 cursor-pointer"><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
+      </div>
+      <div class="item_tipo_status flex flex-col">
+        <span class="overflow-hidden text-ellipsis">${util.escape_text(item_tipo)}</span>
+        <span>${util.escape_text(item.dados.status)}${repeticoes}</span>
+      </div>
+      <div class="item_progresso flex flex-col">
+        ${progress_element}
+        <div class="w-full">
+          ${progresso}
+        </div>
+      </div>
+      <div class="item_mais flex flex-col">
+        <span>${tempo}</span>
+        <span>${volumes_string}</span>
+        <span>${moji}</span>
+      </div>
       ${tags_html(item)}
     </div>`;
 

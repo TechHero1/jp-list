@@ -45,12 +45,19 @@ function tag_card_html(tag_name, data) {
 
   return `
     <div class="conjunto_card bg-[${util.safe_color(color, constants.SITE_COLORS.default)}] flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list cursor-pointer transition-all duration-150 hover:border-border-list-hover text-content-list" role="button" tabindex="0" data-tag="${util.escape_attr(tag_name)}" title="Ver itens com a tag ${util.escape_attr(tag_name)}">
-      <div class="p-1 w-full">
-        <b>${util.escape_text(tag_name)}</b>
-        <br><br>
-        <p>${resumo} concluídos (${pf.format(percent)}%)</p>
-        <p><progress class="rounded-md shadow-md border border-gray-400" aria-label="${resumo}" title="${resumo}" value="${completo}" max="${Math.max(total, 1)}">${resumo}</progress></p>
-        <p>${nf.format(abandonado)} abandonados</p>
+      <div class="p-1 flex flex-row gap-2">
+        <div class="conjunto_info flex-1 flex flex-col gap-3">
+          <div class="conjunto_title">
+            <b>${util.escape_text(tag_name)}</b>
+          </div>
+          <div class="conjunto_status flex flex-col">
+            <progress class="rounded-md shadow-md border border-gray-400" aria-label="${resumo}" title="${resumo}" value="${completo}" max="${Math.max(total, 1)}">${resumo}</progress>
+            <span>${resumo} concluídos (${pf.format(percent)}%)</span>
+          </div>
+          <div class="conjunto_abandonados flex flex-col">
+            <span>${nf.format(abandonado)} abandonados</span>
+          </div>
+        </div>
       </div>
     </div>`;
 }
