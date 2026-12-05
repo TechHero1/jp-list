@@ -43,9 +43,15 @@ function tag_card_html(tag_name, data) {
   const percent = total == 0 ? 0 : Math.floor(completo / total * 1000) / 10;
   const resumo = `${nf.format(completo)} de ${nf.format(total)}`;
 
+  const img = util.safe_image_src(manage.list.tag_images?.[tag_name]);
+  const img_html = img == "" ? "" : `
+        <div class="conjunto_capa flex-1">
+          <img src="${util.escape_attr(img)}" alt="Imagem do conjunto ${util.escape_attr(tag_name)}" loading="lazy" decoding="async" class="w-[170px] h-[225px] aspect-[1/1.33] object-contain">
+        </div>`;
+
   return `
     <div class="conjunto_card bg-[${util.safe_color(color, constants.SITE_COLORS.default)}] flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list cursor-pointer transition-all duration-150 hover:border-border-list-hover text-content-list" role="button" tabindex="0" data-tag="${util.escape_attr(tag_name)}" title="Ver itens com a tag ${util.escape_attr(tag_name)}">
-      <div class="p-1 flex flex-row gap-2">
+      <div class="p-1 flex flex-row gap-2">${img_html}
         <div class="conjunto_info flex-1 flex flex-col gap-3">
           <div class="conjunto_title">
             <b>${util.escape_text(tag_name)}</b>

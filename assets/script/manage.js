@@ -16,6 +16,7 @@ export var list = {
   "last_filter": ['Tudo_tipo','Tudo_status'],
   "tags": [],
   "last_tags_filter": [],
+  "tag_images": {},
   "view_mode": ['add','normal'],
   "manual_order": []
 };
@@ -98,6 +99,18 @@ function normalize_tags(data) {
   }
 
   data.tags = defined;
+
+  //imagem de cada conjunto (url ou upload), só pra tags que existem
+  const images = {};
+  if (data.tag_images && typeof data.tag_images === "object" && !Array.isArray(data.tag_images)) {
+    for (const [name, src] of Object.entries(data.tag_images)) {
+      const tag = defined.find(t => t.toLowerCase() == clean_tag(name).toLowerCase());
+      const value = String(src ?? "").trim();
+      if (tag && value != "" && !Object.hasOwn(images, tag)) images[tag] = value;
+    }
+  }
+  data.tag_images = images;
+
   data.last_tags_filter = Array.isArray(data.last_tags_filter)
     ? [...new Set(data.last_tags_filter.map(name => defined.find(tag => tag.toLowerCase() == clean_tag(name).toLowerCase())).filter(Boolean))]
     : [];
@@ -770,6 +783,12 @@ function rename_tag(old_name, new_name) {
   form_tags = swap(form_tags);
   cur_filter_tags = swap(cur_filter_tags);
 
+  if (Object.hasOwn(list.tag_images, old_name)) {
+    list.tag_images[clean] = list.tag_images[old_name];
+    delete list.tag_images[old_name];
+  }
+  if (tag_image_open == old_name) tag_image_open = clean;
+
   util.mark_dirty();
   refresh_tag_ui();
   return true;
@@ -787,6 +806,9 @@ function delete_tag(name) {
   for (const item of list.itens) item.tags = drop(item.tags ?? []);
   form_tags = drop(form_tags);
   cur_filter_tags = drop(cur_filter_tags);
+
+  delete list.tag_images[name];
+  if (tag_image_open == name) tag_image_open = "";
 
   util.mark_dirty();
   refresh_tag_ui();
@@ -997,8 +1019,103 @@ function render_tag_manager() {
     remove.innerHTML = '<i class="fa-solid fa-trash" aria-hidden="true"></i>';
     remove.addEventListener("click", () => delete_tag(row.dataset.tag));
 
-    row.append(input, count, remove);
+    const has_image = Object.hasOwn(list.tag_images, name);
+    const image_btn = document.createElement("button");
+    image_btn.type = "button";
+    image_btn.className = "button px-[0.6rem]! py-[0.3rem]!";
+    image_btn.title = `Imagem do conjunto ${name}`;
+    image_btn.setAttribute("aria-label", `Imagem do conjunto ${name}`);
+    image_btn.setAttribute("aria-expanded", String(tag_image_open == name));
+    image_btn.innerHTML = `<i class="fa-${has_image ? "solid" : "regular"} fa-image" aria-hidden="true"></i>`;
+    image_btn.addEventListener("click", () => {
+      tag_image_open = tag_image_open == row.dataset.tag ? "" : row.dataset.tag;
+      render_tag_manager();
+    });
+
+    row.append(input, count, image_btn, remove);
     container.append(row);
+    if (tag_image_open == name) container.append(tag_image_panel(name));
+  }
+}
+
+var tag_image_open = "";
+
+function tag_image_panel(name) {
+  const src = list.tag_images[name] ?? "";
+  const panel = document.createElement("div");
+  panel.className = "tag_image_panel flex flex-row gap-3 items-start px-3 pb-2";
+  panel.dataset.tag = name;
+
+  const preview = document.createElement("img");
+  preview.className = "tag_image_preview h-[100px] aspect-[1/1.33] object-contain " + (src == "" ? "hidden" : "");
+  preview.alt = `Imagem do conjunto ${name}`;
+  preview.src = util.safe_image_src(src);
+
+  const side = document.createElement("div");
+  side.className = "flex flex-col gap-1 w-full";
+  const label = document.createElement("span");
+  label.className = "text-xs text-description";
+  label.textContent = "Link da imagem do conjunto";
+
+  const controls = document.createElement("div");
+  controls.className = "flex flex-row gap-2 items-center w-full";
+
+  const url = document.createElement("input");
+  url.type = "text";
+  url.inputMode = "url";
+  url.className = "tag_image_input textinput h-[34px] w-full text-sm";
+  //esconder imagens de upload (data:)
+  url.value = src.startsWith("data:") ? "" : src;
+  url.placeholder = src.startsWith("data:") ? "(imagem enviada)" : "";
+  url.setAttribute("aria-label", `Link da imagem do conjunto ${name}`);
+  url.addEventListener("change", () => { set_tag_image(name, url.value); render_tag_manager(); });
+  url.addEventListener("keydown", e => { if (e.key == "Enter") { e.preventDefault(); url.blur(); } });
+
+  const clear = document.createElement("button");
+  clear.type = "button";
+  clear.className = "button px-[0.6rem]! py-[0.3rem]!";
+  clear.title = "Remover imagem";
+  clear.setAttribute("aria-label", "Remover imagem");
+  clear.innerHTML = '<i class="fa-solid fa-delete-left" aria-hidden="true"></i>';
+  clear.addEventListener("click", () => { set_tag_image(name, ""); render_tag_manager(); });
+
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = "image/*";
+  file.className = "tag_image_file hidden";
+  file.addEventListener("change", async () => { await upload_tag_image(name, file.files[0]); });
+
+  const upload = document.createElement("button");
+  upload.type = "button";
+  upload.className = "button px-[0.6rem]! py-[0.3rem]!";
+  upload.title = "Enviar imagem";
+  upload.setAttribute("aria-label", "Enviar imagem");
+  upload.innerHTML = '<i class="fa-solid fa-upload" aria-hidden="true"></i>';
+  upload.addEventListener("click", () => file.click());
+
+  controls.append(url, clear, upload, file);
+  side.append(label, controls);
+  panel.append(preview, side);
+  return panel;
+}
+
+function set_tag_image(name, value) {
+  const src = String(value ?? "").trim();
+  if (src == "") delete list.tag_images[name];
+  else list.tag_images[name] = src;
+  util.mark_dirty();
+}
+
+async function upload_tag_image(name, file) {
+  if (!file) return;
+  try {
+    let result = null;
+    try { result = await shrink_image(file); } catch (err) { console.warn("não foi possível reduzir a imagem", err); }
+    set_tag_image(name, result ?? await read_as_data_url(file));
+    render_tag_manager();
+  } catch (err) {
+    console.error(err);
+    util.show_message("Não foi possível carregar a imagem.", "error");
   }
 }
 
