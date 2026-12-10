@@ -1295,6 +1295,28 @@
             ],
             "desc": "",
             "ativo": true
+        },
+        {
+            "nome": "アイドルマスターチャンネル",
+            "midia": "Anime",
+            "classes": "streaming_item_anime streaming_item_youtube streaming_item_novpn",
+            "link": "https://www.youtube.com/@imas-official",
+            "tags": [
+                {
+                    "tipo": "pos",
+                    "texto": "Animes disponíveis gratuitamente"
+                },
+                {
+                    "tipo": "pos",
+                    "texto": "Primeiros episódios de continuidades (S1E1) disponíveis gratuitamente"
+                },
+                {
+                    "tipo": "neg",
+                    "texto": "Disponibilidade limitada por tempo"
+                }
+            ],
+            "desc": "<ul class='list-disc pl-4'><li>Já disponibilizou Cinderella Girls durante alguns meses no 15º aniversário</li></ul>",
+            "ativo": true
         }
     ]
 }
