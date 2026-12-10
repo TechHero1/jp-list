@@ -1237,14 +1237,12 @@ function card_html(item) {
 }
 
 function manage_item_strings(item) {
+  //progresso - final
   let final = "";
   if (item.dados.final > 0) final = `/${nf.format(item.dados.final)}`;
 
-  let repeticoes = "";
-  if (item.dados.repeticoes > 0) repeticoes = ` - <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ${nf.format(item.dados.repeticoes)}`;
-
+  //progresso - geral
   let progresso_string = nf.format(item.dados.progresso) + final;
-  let volumes_string = "";
 
   const singular = constants.STRINGS_BY_TYPE.singular[item.tipo] ?? "";
   const plural = constants.STRINGS_BY_TYPE.plural[item.tipo] ?? "";
@@ -1254,59 +1252,71 @@ function manage_item_strings(item) {
     else progresso_string = nf.format(item.dados.progresso) + plural;
   }
 
-  if (constants.STRINGS_BY_TYPE.volumes.includes(item.tipo) && item.dados.volumes > 0) {
-    if (item.dados.volumes == 1) volumes_string = nf.format(item.dados.volumes) + " volume";
-    else volumes_string = nf.format(item.dados.volumes) + " volumes";
-  }
-
-  if (item.tipo == "Personalizado" && item.dados.volumes == 0) {
-    volumes_string = "";
-  }
-
   if (constants.STRINGS_BY_TYPE.nada.includes(item.tipo)) progresso_string = "";
 
-  let hide_mais = false;
-  if (item.dados.status == "Planejo" && item.dados.progresso == 0) {
-    progresso_string = "";
-    volumes_string = "";
-    hide_mais = true;
-  }
+  //progresso - repetições
+  let repeticoes = "";
+  if (item.dados.repeticoes > 0) repeticoes = ` - <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ${nf.format(item.dados.repeticoes)}`;
 
-  if (item.dados.volumes == 0) {
-    volumes_string = "";
-  }
-
+  //progresso - add button
   let add_button = ` <button type="button" aria-label="Avançar progresso (+1)" title="Avançar progresso (+1)" class="button button-list px-[0.4rem]! py-[0.25rem]! quick_edit_button" onclick="quick_edit(${item.id});event.stopPropagation();"><i class="fa-solid fa-plus fa-xs fa-canvas-square" aria-hidden="true"></i></button>`;
   if (item.dados.status == "Completo" || item.dados.status == "Planejo" || item.dados.status == "Abandonado" || item.dados.status == "Pausado") add_button = "";
   if (Number(item.dados.final) > 0 && Number(item.dados.progresso) >= Number(item.dados.final)) add_button = "";
 
+  //progresso - barra
+  let progress_element = "";
+  if (item.dados.progresso > 0 && item.dados.final > 0) {
+    progress_element = `<progress class="rounded-md shadow-md border border-gray-400 mb-1" aria-label="Progresso" value="${item.dados.progresso}" max="${item.dados.final}"></progress>`;
+  }
 
+  //progresso - vazio
   let hide_progress = false;
   if (item.dados.progresso == 0 && item.dados.final == 0) {
     progresso_string = "";
     if (add_button == "") hide_progress = true;
   }
 
+  //progresso - final
   let progresso = `${string_to_html(progresso_string,"flex-1")}${add_button}`;
 
-  let progress_element = "";
-  if (item.dados.progresso > 0 && item.dados.final > 0) {
-    progress_element = `<progress class="rounded-md shadow-md border border-gray-400 mb-1" aria-label="Progresso" value="${item.dados.progresso}" max="${item.dados.final}"></progress>`;
+  //volumes
+  let volumes_string = "";
+
+  if (constants.STRINGS_BY_TYPE.volumes.includes(item.tipo) && item.dados.volumes > 0) {
+    if (item.dados.volumes == 1) volumes_string = nf.format(item.dados.volumes) + " volume";
+    else volumes_string = nf.format(item.dados.volumes) + " volumes";
   }
 
+  if (item.dados.volumes == 0) {
+    volumes_string = "";
+  }
+
+  //moji
   let moji = "";
   if (item.dados.moji == 1) moji = nf.format(item.dados.moji) + " caractere";
   if (item.dados.moji > 1) moji = nf.format(item.dados.moji) + " caracteres";
 
+  //tempo
   let tempo = get_time(item);
 
+  //layout - tempo, volumes, moji vazios
+  let hide_mais = false;
+  if (tempo == "" && volumes_string == "" && moji == "") hide_mais = true;
+
+  //layout - Planejo
+  if (item.dados.status == "Planejo" && item.dados.progresso == 0) {
+    progresso_string = "";
+    volumes_string = "";
+    hide_mais = true;
+  }
+
+  //layout - Personalizado
   let item_tipo = item.tipo;
   if (item.tipo == "Personalizado") item_tipo = item.custom_media_name;
 
+  //layout - sem titulo
   let hide_title = false;
   if (item.dados.titulo == "") hide_title = true;
-
-  if (tempo == "" && volumes_string == "" && moji == "") hide_mais = true;
 
   let result = `
     <div class="item_info flex-1 flex flex-col gap-3">
