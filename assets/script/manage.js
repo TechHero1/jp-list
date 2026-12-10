@@ -825,7 +825,7 @@ function tags_html(item) {
   const tags = item.tags ?? [];
   if (tags.length == 0) return "";
   const chips = tags.map(name => `<span class="item_tag rounded-full border border-black/30 bg-black/10 px-2 text-xs text-content-list max-w-full overflow-hidden text-ellipsis whitespace-nowrap">${util.escape_text(name)}</span>`).join("");
-  return `<div class="item_tags flex flex-wrap gap-1 pt-2">${chips}</div>`;
+  return `<div class="item_tags flex flex-wrap gap-1">${chips}</div>`;
 }
 
 //TAGS - EDITAR
@@ -1249,16 +1249,13 @@ function manage_item_strings(item) {
   const singular = constants.STRINGS_BY_TYPE.singular[item.tipo] ?? "";
   const plural = constants.STRINGS_BY_TYPE.plural[item.tipo] ?? "";
 
-  if (item.dados.final == 0) {
-    if (item.dados.progresso <= 1) {
-      progresso_string = nf.format(item.dados.progresso) + singular;
-    } else {
-      progresso_string = nf.format(item.dados.progresso) + plural;
-    }
+  if (item.dados.final == 0 && item.dados.progresso > 0) {
+    if (item.dados.progresso == 1) progresso_string = nf.format(item.dados.progresso) + singular;
+    else progresso_string = nf.format(item.dados.progresso) + plural;
   }
 
-  if (constants.STRINGS_BY_TYPE.volumes.includes(item.tipo)) {
-    if (item.dados.volumes <= 1) volumes_string = nf.format(item.dados.volumes) + " volume";
+  if (constants.STRINGS_BY_TYPE.volumes.includes(item.tipo) && item.dados.volumes > 0) {
+    if (item.dados.volumes == 1) volumes_string = nf.format(item.dados.volumes) + " volume";
     else volumes_string = nf.format(item.dados.volumes) + " volumes";
   }
 
@@ -1268,8 +1265,14 @@ function manage_item_strings(item) {
 
   if (constants.STRINGS_BY_TYPE.nada.includes(item.tipo)) progresso_string = "";
 
+  let hide_mais = false;
   if (item.dados.status == "Planejo" && item.dados.progresso == 0) {
     progresso_string = "";
+    volumes_string = "";
+    hide_mais = true;
+  }
+
+  if (item.dados.volumes == 0) {
     volumes_string = "";
   }
 
@@ -1277,7 +1280,14 @@ function manage_item_strings(item) {
   if (item.dados.status == "Completo" || item.dados.status == "Planejo" || item.dados.status == "Abandonado" || item.dados.status == "Pausado") add_button = "";
   if (Number(item.dados.final) > 0 && Number(item.dados.progresso) >= Number(item.dados.final)) add_button = "";
 
-  let progresso = `<span class="flex-1">${progresso_string}</span>${add_button}`;
+
+  let hide_progress = false;
+  if (item.dados.progresso == 0 && item.dados.final == 0) {
+    progresso_string = "";
+    if (add_button == "") hide_progress = true;
+  }
+
+  let progresso = `${string_to_html(progresso_string,"flex-1")}${add_button}`;
 
   let progress_element = "";
   if (item.dados.progresso > 0 && item.dados.final > 0) {
@@ -1293,26 +1303,31 @@ function manage_item_strings(item) {
   let item_tipo = item.tipo;
   if (item.tipo == "Personalizado") item_tipo = item.custom_media_name;
 
+  let hide_title = false;
+  if (item.dados.titulo == "") hide_title = true;
+
+  if (tempo == "" && volumes_string == "" && moji == "") hide_mais = true;
+
   let result = `
     <div class="item_info flex-1 flex flex-col gap-3">
-      <div class="item_title">
+      <div class="item_title ${hide_title == true ? "hidden" : ""}">
         <b>${util.escape_text(item.dados.titulo)}</b>
         <button type="button" aria-label="Editar item" title="Editar" class="pl-2 float-right sm:opacity-0 group-hover/title:opacity-100 focus:opacity-100 cursor-pointer"><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
       </div>
       <div class="item_tipo_status flex flex-col">
-        <span class="overflow-hidden text-ellipsis">${util.escape_text(item_tipo)}</span>
-        <span>${util.escape_text(item.dados.status)}${repeticoes}</span>
+        ${string_to_html(util.escape_text(item_tipo),"overflow-hidden text-ellipsis")}
+        ${string_to_html(util.escape_text(item.dados.status)+repeticoes)}
       </div>
-      <div class="item_progresso flex flex-col">
+      <div class="item_progresso flex flex-col ${hide_progress == true ? "hidden" : ""}">
         ${progress_element}
         <div class="w-full">
           ${progresso}
         </div>
       </div>
-      <div class="item_mais flex flex-col">
-        <span>${tempo}</span>
-        <span>${volumes_string}</span>
-        <span>${moji}</span>
+      <div class="item_mais flex flex-col ${hide_mais == true ? "hidden" : ""}">
+        ${string_to_html(tempo)}
+        ${string_to_html(volumes_string)}
+        ${string_to_html(moji)}
       </div>
       ${tags_html(item)}
     </div>`;
@@ -1342,6 +1357,11 @@ export function get_bg_color(item) {
   if (constants.SITE_COLORS.types[item.tipo] == null) return constants.SITE_COLORS.default;
 
   return constants.SITE_COLORS.types[item.tipo];
+}
+
+function string_to_html(text, classes = "", visibility = true) {
+  if (text == "") visibility = false;
+  return `<span class="${classes} ${visibility == true ? "" : "hidden"}">${text}</span>`;
 }
 
 //REDUZIR TAMANHO DAS CAPAS (UPLOAD)
