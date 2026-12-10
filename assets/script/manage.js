@@ -1226,7 +1226,8 @@ function card_html(item) {
 
   return `
     <div class="bg-[${bg_color}] flex flex-col p-1 rounded-md m-2 sm:p-5 shadow-md border border-border-list cursor-pointer transition-all duration-150 group/title hover:border-border-list-hover text-content-list" id="${item.id}" onclick="edit_item(this.id, event)">
-      <div class="p-1 flex flex-row gap-2">
+      <div class="p-1 flex flex-row gap-2 relative">
+        <span aria-label="Editar item" title="Editar" class="absolute right-0 top-0 text-white bg-black/50 rounded-md p-2 opacity-0 group-hover/title:opacity-100 focus:opacity-100 cursor-pointer select-none"><i class="fa-solid fa-pencil" aria-hidden="true"></i></span>
         ${img_html}
         ${manage_item_strings(item)}
       </div>
@@ -1322,7 +1323,6 @@ function manage_item_strings(item) {
     <div class="item_info flex-1 flex flex-col gap-3">
       <div class="item_title ${hide_title == true ? "hidden" : ""}">
         <b>${util.escape_text(item.dados.titulo)}</b>
-        <button type="button" aria-label="Editar item" title="Editar" class="pl-2 float-right sm:opacity-0 group-hover/title:opacity-100 focus:opacity-100 cursor-pointer"><i class="fa-solid fa-pencil" aria-hidden="true"></i></button>
       </div>
       <div class="item_tipo_status flex flex-col">
         ${string_to_html(util.escape_text(item_tipo),"overflow-hidden text-ellipsis")}
