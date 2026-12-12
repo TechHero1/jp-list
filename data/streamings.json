@@ -1317,6 +1317,32 @@
             ],
             "desc": "<ul class='list-disc pl-4'><li>Já disponibilizou Cinderella Girls durante alguns meses no 15º aniversário</li></ul>",
             "ativo": true
+        },
+        {
+            "nome": "ぱかチューブっ!【ウマ娘公式】",
+            "midia": "Anime",
+            "classes": "streaming_item_anime streaming_item_youtube streaming_item_novpn",
+            "link": "https://www.youtube.com/@UMAMUSUME_official",
+            "tags": [
+                {
+                    "tipo": "pos",
+                    "texto": "Animes curtos disponíveis gratuitamente"
+                },
+                {
+                    "tipo": "pos",
+                    "texto": "Temporadas do anime disponíveis gratuitamente"
+                },
+                {
+                    "tipo": "pos",
+                    "texto": "Muito conteúdo extra com as seiyuus"
+                },
+                {
+                    "tipo": "neg",
+                    "texto": "Disponibilidade limitada por tempo"
+                }
+            ],
+            "desc": "<ul class='list-disc pl-4'><li>Já disponibilizou a primeira temporada de Pretty Derby durante 2 semanas</li></ul>",
+            "ativo": true
         }
     ]
 }
