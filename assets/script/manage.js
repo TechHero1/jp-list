@@ -49,6 +49,10 @@ function normalize_list(data) {
     item.tipo = String(item.tipo ?? "Personalizado");
     item.custom_media_name = String(item.custom_media_name ?? "");
     item.custom_media_color = util.safe_color(item.custom_media_color, constants.SITE_COLORS.default);
+
+    item.hidden_fields = Array.isArray(item.hidden_fields)
+      ? [...new Set(item.hidden_fields.filter(field => Object.hasOwn(HIDEABLE_FIELDS, field)))]
+      : [];
   }
 
   normalize_tags(data);
@@ -262,7 +266,47 @@ function edit_item(id, event) {
   form_tags = id == "new" ? [] : [...(list.itens[id].tags ?? [])];
   document.querySelector(".new_tag_input").value = "";
   render_form_tags();
+
+  form_hidden = id == "new" ? [] : [...(list.itens[id].hidden_fields ?? [])];
+  render_hide_buttons();
 }
+
+//OCULTAR CAMPOS (olho aberto = aparece, olho cortado = oculto)
+
+//campo -> como aparece nos textos dos botões. Anotações e valores personalizados ficam de fora
+const HIDEABLE_FIELDS = {
+  "titulo": "o título",
+  "tipo": "o tipo",
+  "status": "o status",
+  "tags": "as tags",
+  "progresso": "o progresso",
+  "volumes": "os volumes",
+  "repeticoes": "as repetições",
+  "tempo": "o tempo",
+  "moji": "os caracteres (moji)",
+  "capa": "a capa"
+};
+
+var form_hidden = [];
+
+function render_hide_buttons() {
+  for (const button of document.querySelectorAll("[data-hide-field]")) {
+    const field = button.dataset.hideField;
+    const hidden = form_hidden.includes(field);
+    const text = hidden ? `Exibir ${HIDEABLE_FIELDS[field]} neste item` : `Ocultar ${HIDEABLE_FIELDS[field]} neste item`;
+    button.title = text;
+    button.setAttribute("aria-label", text);
+    button.querySelector("i").className = hidden ? "fa-solid fa-eye-slash" : "fa-solid fa-eye";
+  }
+}
+
+function toggle_field_visibility(field) {
+  if (!Object.hasOwn(HIDEABLE_FIELDS, field)) return;
+  form_hidden = form_hidden.includes(field) ? form_hidden.filter(f => f != field) : [...form_hidden, field];
+  render_hide_buttons();
+}
+
+window.toggle_field_visibility = toggle_field_visibility;
 
 window.edit_item = edit_item;
 
@@ -284,6 +328,7 @@ function read_form() {
     "custom_media_name": document.querySelector(".custom_media_name_input").value.trim(),
     "custom_media_color": util.safe_color(document.querySelector(".custom_media_color_input").value, constants.SITE_COLORS.default),
     "tags": list.tags.filter(tag => form_tags.includes(tag)),
+    "hidden_fields": Object.keys(HIDEABLE_FIELDS).filter(field => form_hidden.includes(field)),
     "dados": {
       "titulo": document.querySelector(".name_input").value.trim(),
       "status": document.querySelector(".status_input").value,
@@ -1218,7 +1263,7 @@ function load_list() {
 
 function card_html(item) {
   const bg_color = util.safe_color(get_bg_color(item), constants.SITE_COLORS.default);
-  const img = util.safe_image_src(item.dados.img);
+  const img = (item.hidden_fields ?? []).includes("capa") ? "" : util.safe_image_src(item.dados.img);
   const img_html = img == "" ? "" : `
     <div class="item_capa flex-1">
       <img src="${util.escape_attr(img)}" alt="Capa de ${util.escape_attr(item.dados.titulo)}" loading="lazy" decoding="async" class="w-[170px] h-[225px] aspect-[1/1.33] object-contain">
@@ -1238,6 +1283,9 @@ function card_html(item) {
 }
 
 function manage_item_strings(item) {
+  //campos ocultados por escolha
+  const hidden = new Set(item.hidden_fields ?? []);
+
   //progresso - final
   let final = "";
   if (item.dados.final > 0) final = `/${nf.format(item.dados.final)}`;
@@ -1257,7 +1305,7 @@ function manage_item_strings(item) {
 
   //progresso - repetições
   let repeticoes = "";
-  if (item.dados.repeticoes > 0) repeticoes = ` - <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ${nf.format(item.dados.repeticoes)}`;
+  if (item.dados.repeticoes > 0 && !hidden.has("repeticoes")) repeticoes = ` - <i class="fa-solid fa-rotate-right" aria-hidden="true"></i> ${nf.format(item.dados.repeticoes)}`;
 
   //progresso - add button
   let add_button = ` <button type="button" aria-label="Avançar progresso (+1)" title="Avançar progresso (+1)" class="button button-list px-[0.4rem]! py-[0.25rem]! quick_edit_button" onclick="quick_edit(${item.id});event.stopPropagation();"><i class="fa-solid fa-plus fa-xs fa-canvas-square" aria-hidden="true"></i></button>`;
@@ -1276,6 +1324,7 @@ function manage_item_strings(item) {
     progresso_string = "";
     if (add_button == "") hide_progress = true;
   }
+  if (hidden.has("progresso")) hide_progress = true;
 
   //progresso - final
   let progresso = `${string_to_html(progresso_string,"flex-1")}${add_button}`;
@@ -1300,6 +1349,11 @@ function manage_item_strings(item) {
   //tempo
   let tempo = get_time(item);
 
+  //layout - tempo, volumes, moji ocultos por escolha
+  if (hidden.has("volumes")) volumes_string = "";
+  if (hidden.has("moji")) moji = "";
+  if (hidden.has("tempo")) tempo = "";
+
   //layout - tempo, volumes, moji vazios
   let hide_mais = false;
   if (tempo == "" && volumes_string == "" && moji == "") hide_mais = true;
@@ -1317,16 +1371,21 @@ function manage_item_strings(item) {
 
   //layout - sem titulo
   let hide_title = false;
-  if (item.dados.titulo == "") hide_title = true;
+  if (item.dados.titulo == "" || hidden.has("titulo")) hide_title = true;
+
+  //layout - tipo e status
+  const tipo_visible = item_tipo != "" && !hidden.has("tipo");
+  const status_line = hidden.has("status") ? repeticoes.replace(/^ - /, "") : util.escape_text(item.dados.status) + repeticoes;
+  const hide_tipo_status = !tipo_visible && status_line == "";
 
   let result = `
     <div class="item_info flex-1 flex flex-col gap-3">
       <div class="item_title ${hide_title == true ? "hidden" : ""}">
         <b>${util.escape_text(item.dados.titulo)}</b>
       </div>
-      <div class="item_tipo_status flex flex-col">
-        ${string_to_html(util.escape_text(item_tipo),"overflow-hidden text-ellipsis")}
-        ${string_to_html(util.escape_text(item.dados.status)+repeticoes)}
+      <div class="item_tipo_status flex flex-col${hide_tipo_status == true ? " hidden" : ""}">
+        ${string_to_html(util.escape_text(item_tipo),"overflow-hidden text-ellipsis", tipo_visible)}
+        ${string_to_html(status_line)}
       </div>
       <div class="item_progresso flex flex-col ${hide_progress == true ? "hidden" : ""}">
         ${progress_element}
@@ -1339,7 +1398,7 @@ function manage_item_strings(item) {
         ${string_to_html(volumes_string)}
         ${string_to_html(moji)}
       </div>
-      ${tags_html(item)}
+      ${hidden.has("tags") ? "" : tags_html(item)}
     </div>`;
 
   return result;
