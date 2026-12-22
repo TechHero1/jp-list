@@ -82,8 +82,7 @@ function gerar_stats() {
       scale: 1
     },
     displayModeBar: true,
-    modeBarButtonsToRemove: ['select', 'lasso'],
-    showSendToCloud: false,
+    modeBarButtonsToRemove: ['select', 'lasso', 'sendChartToCloud'],
     displaylogo: false
   };
 
@@ -131,8 +130,7 @@ function gerar_stats() {
       scale: 1
     },
     displayModeBar: true,
-    modeBarButtonsToRemove: ['select', 'lasso'],
-    showSendToCloud: false,
+    modeBarButtonsToRemove: ['select', 'lasso', 'sendChartToCloud'],
     displaylogo: false
   };
 
@@ -211,8 +209,7 @@ function gerar_stats() {
       scale: 1
     },
     displayModeBar: true,
-    modeBarButtonsToRemove: ['select', 'lasso'],
-    showSendToCloud: false,
+    modeBarButtonsToRemove: ['select', 'lasso', 'sendChartToCloud'],
     displaylogo: false
   };
 
@@ -260,8 +257,7 @@ function gerar_stats() {
       scale: 1
     },
     displayModeBar: true,
-    modeBarButtonsToRemove: ['select', 'lasso'],
-    showSendToCloud: false,
+    modeBarButtonsToRemove: ['select', 'lasso', 'sendChartToCloud'],
     displaylogo: false
   };
 
@@ -330,8 +326,7 @@ function gerar_stats() {
       scale: 1
     },
     displayModeBar: true,
-    modeBarButtonsToRemove: ['select', 'lasso'],
-    showSendToCloud: false,
+    modeBarButtonsToRemove: ['select', 'lasso', 'sendChartToCloud'],
     displaylogo: false
   };
 
@@ -391,8 +386,7 @@ function gerar_stats() {
       scale: 1
     },
     displayModeBar: true,
-    modeBarButtonsToRemove: ['select', 'lasso'],
-    showSendToCloud: false,
+    modeBarButtonsToRemove: ['select', 'lasso', 'sendChartToCloud'],
     displaylogo: false
   };
 
@@ -483,8 +477,7 @@ function gerar_stats() {
       scale: 1
     },
     displayModeBar: true,
-    modeBarButtonsToRemove: ['select', 'lasso'],
-    showSendToCloud: false,
+    modeBarButtonsToRemove: ['select', 'lasso', 'sendChartToCloud'],
     displaylogo: false
   };
 
