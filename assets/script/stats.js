@@ -83,6 +83,7 @@ function gerar_stats() {
     },
     displayModeBar: true,
     modeBarButtonsToRemove: ['select', 'lasso'],
+    showSendToCloud: false,
     displaylogo: false
   };
 
@@ -131,6 +132,7 @@ function gerar_stats() {
     },
     displayModeBar: true,
     modeBarButtonsToRemove: ['select', 'lasso'],
+    showSendToCloud: false,
     displaylogo: false
   };
 
@@ -210,6 +212,7 @@ function gerar_stats() {
     },
     displayModeBar: true,
     modeBarButtonsToRemove: ['select', 'lasso'],
+    showSendToCloud: false,
     displaylogo: false
   };
 
@@ -258,6 +261,7 @@ function gerar_stats() {
     },
     displayModeBar: true,
     modeBarButtonsToRemove: ['select', 'lasso'],
+    showSendToCloud: false,
     displaylogo: false
   };
 
@@ -327,6 +331,7 @@ function gerar_stats() {
     },
     displayModeBar: true,
     modeBarButtonsToRemove: ['select', 'lasso'],
+    showSendToCloud: false,
     displaylogo: false
   };
 
@@ -387,6 +392,7 @@ function gerar_stats() {
     },
     displayModeBar: true,
     modeBarButtonsToRemove: ['select', 'lasso'],
+    showSendToCloud: false,
     displaylogo: false
   };
 
@@ -478,6 +484,7 @@ function gerar_stats() {
     },
     displayModeBar: true,
     modeBarButtonsToRemove: ['select', 'lasso'],
+    showSendToCloud: false,
     displaylogo: false
   };
 
