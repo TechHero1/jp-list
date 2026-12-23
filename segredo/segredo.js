@@ -25,28 +25,82 @@ function open_tab(evt, tab_name) {
 
 var site_content = {};
 
-function upload_content(files) {
-  try {
-    let reader = new FileReader();
+function parse_content(text, file_name = "") {
+  const name = file_name.toLowerCase();
+  if (name.endsWith(".json")) return JSON.parse(text);
+  if (name.endsWith(".yaml") || name.endsWith(".yml")) return parse_yaml(text);
 
-    reader.onload = function(e) {
-      site_content = JSON.parse(e.target.result);
+  try {
+    return JSON.parse(text);
+  } catch (json_err) {
+    return parse_yaml(text);
+  }
+}
+
+function parse_yaml(text) {
+  if (typeof jsyaml === "undefined") {
+    throw new Error("NÃO ESTAMOS CONECTADOS. REINICIE A COMUNICAÇÃO E TENTE MAIS UMA VEZ.");
+  }
+  return jsyaml.load(text);
+}
+
+const DEFAULT_SECTIONS = {
+  options: {},
+  status: {},
+  plataformas: {},
+  usernames: {},
+  categorias: {},
+  categorias_open: [],
+  conteudo: {},
+  cemiterio: {},
+  img: {},
+  tumulos: []
+};
+
+function with_defaults(data) {
+  if (data == null || typeof data !== "object" || Array.isArray(data)) {
+    throw new Error("UMA COISA INDESCRITÍVEL.");
+  }
+  for (const [key, value] of Object.entries(DEFAULT_SECTIONS)) {
+    if (data[key] == null) data[key] = structuredClone(value);
+  }
+  return data;
+}
+
+function show_upload_error(err) {
+  const box = document.querySelector(".upload_error");
+  box.textContent = err ? `A ALMA DO CONTEÚDO É IMPURA.\n${err.message ?? err}` : "";
+  box.classList.toggle("hidden", !err);
+}
+
+function upload_content(file) {
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    try {
+      const data = with_defaults(parse_content(e.target.result, file.name));
+      site_content = data;
       load_content();
+      show_upload_error(null);
       for (const tab of ["info_tab", "user_tab", "cemiterio_tab"]) {
         document.querySelector("."+tab).classList.toggle("hidden", false);
       }
       remote_open_tab('Visualizar');
+    } catch (err) {
+      console.error(err);
+      show_upload_error(err);
     }
-
-    reader.readAsText(files);
-  } catch (err) {
-    console.error(err);
   }
+
+  reader.onerror = () => show_upload_error(reader.error);
+  reader.readAsText(file);
 }
 
 function load_content() {
   if (site_content.options.debug) debug();
-  document.title = site_content.title;
+  if (site_content.title) document.title = site_content.title;
 
   const content_list = document.querySelector(".content_list");
   content_list.innerHTML = "";
@@ -68,24 +122,39 @@ function render_category(category_id, type, source, list) {
   list.insertAdjacentHTML('beforeend', create_category(category_id, type));
   const category_class = `.category-${type}-${category_id}`;
 
-  source[category_id].forEach((item, index) => {
-    if (Object.hasOwn(item, "conjunto")) {
+  to_groups(source[category_id]).forEach((group, index) => {
+    if (group.conjunto) {
       const conjunto_name = `conjunto-${type}-${category_id}-${index}`;
       document.querySelector(category_class).insertAdjacentHTML('beforeend', create_conjunto(conjunto_name));
-      for (const sub_item of item.items) add_item("."+conjunto_name, sub_item, true);
+      for (const sub_item of group.items) add_item("."+conjunto_name, sub_item, true);
     }
     else {
-      add_item(category_class, item);
+      add_item(category_class, group.items[0]);
     }
   });
+}
+
+function to_groups(entries) {
+  const groups = [];
+  for (const entry of entries ?? []) {
+    if (Array.isArray(entry)) {
+      if (entry.length > 0) groups.push({ items: entry, conjunto: entry.length > 1 });
+    }
+    else if (entry != null && typeof entry === "object") {
+      if (Object.hasOwn(entry, "conjunto")) groups.push({ items: entry.items ?? [], conjunto: true });
+      else groups.push({ items: [entry], conjunto: false });
+    }
+  }
+  return groups;
 }
 
 function add_item(container_class, item, conjunto = false) {
   const plataforma = get_plataforma(item.url);
   const status = get_status(item.status);
-  const notas = Object.hasOwn(item, "notas") ? create_notas(item.notas) : "";
-  const img = Object.hasOwn(item, "img") && site_content.options.img ? create_img(site_content.img[item.img]) : "";
-  const chips = Object.hasOwn(item, "chips") ? create_chips(item.chips) : "";
+  const notas = item.notas != null ? create_notas(item.notas) : "";
+  const img_src = item.img != null ? site_content.img[item.img] : null;
+  const img = img_src && site_content.options.img ? create_img(img_src) : "";
+  const chips = item.chips != null ? create_chips(item.chips) : "";
 
   create_item(container_class, item.url, item.nome, status, plataforma, notas, img, chips, conjunto);
 }
@@ -121,12 +190,14 @@ function get_plataforma(url) {
       return `<span class="${classe_cor} rounded-md shadow-md py-1 px-2 h-min w-fit">${nome}</span>`;
     }
   }
+  return "";
 }
 
 function get_status(id) {
   for (const [status_id, nome] of Object.entries(site_content.status)) {
     if (id == status_id) return nome;
   }
+  return id ?? "";
 }
 
 function create_item(category_class,url,nome,status,plataforma,notas,img="",chips="",conjunto=false) {
@@ -198,10 +269,11 @@ function create_chips(chips) {
 
 function update_string(id) {
   if (id == "update") {
-    document.querySelector(".update_string").innerHTML = `${site_content.update.label} ${create_simple_chip(site_content.update.string)}`;
+    const update = site_content.update;
+    document.querySelector(".update_string").innerHTML = update ? `${update.label ?? ""} ${create_simple_chip(update.string ?? "")}` : "";
   }
   else if (id == "cemiterio") {
-    document.querySelector(".cemiterio_string").innerHTML = `${sample(site_content.tumulos)}`;
+    document.querySelector(".cemiterio_string").innerHTML = site_content.tumulos.length > 0 ? `${sample(site_content.tumulos)}` : "";
   }
 }
 

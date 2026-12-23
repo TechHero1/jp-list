@@ -4,6 +4,7 @@
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8"/>
 	<meta name="viewport" content="width=device-width, height=device-height, initial-scale=1, maximum-scale=1, user-scalable=no" />
     <title>SEGREDO</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/5.6.1/js-yaml.umd.min.js"></script>
     <script type="text/javascript" src="segredo.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
     <link href="https://techhero1.github.io/shared/fontawesome/css/fontawesome.min.css" rel="stylesheet" />
@@ -27,7 +28,8 @@
         <div class="pt-2 sm:pt-0">
             <label class="button" for="jsonfile"><i class="fa fa-upload"></i> INSERIR CONTEÚDO</label>
             <br>
-            <input class="hidden" type="file" id="jsonfile" name="jsonfile" accept="application/json" onchange="upload_content(this.files[0])">
+            <input class="hidden" type="file" id="jsonfile" name="jsonfile" accept=".json,.yaml,.yml,application/json,application/yaml,text/yaml,application/x-yaml" onchange="upload_content(this.files[0]);this.value=''">
+            <pre class="upload_error hidden mt-4 max-w-full overflow-x-auto whitespace-pre-wrap rounded-md bg-red-100 p-3 text-sm text-red-800" role="alert"></pre>
         </div>
         <div>
             <div class="text-center font-black font-[AdwaitaMono-Bold]">SEM VIDA,<br>NÃO SE<br>MOVERÁ.</div>
