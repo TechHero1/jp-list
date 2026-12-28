@@ -77,12 +77,13 @@ function bar_nonzero(name, title, labels, values, colors) {
 function gerar_stats() {
   const items = manage.list.itens;
 
-  if (items == "") {
-    document.querySelector(".empty_stats_tab_container").classList.toggle("hidden", false);
-    document.querySelector(".stats_tab_container").classList.toggle("hidden", true);
-  } else {
-    document.querySelector(".empty_stats_tab_container").classList.toggle("hidden", true);
-    document.querySelector(".stats_tab_container").classList.toggle("hidden", false);
+  const empty = items.length == 0;
+  document.querySelector(".empty_stats_tab_container").classList.toggle("hidden", !empty);
+  document.querySelector(".stats_tab_container").classList.toggle("hidden", empty);
+
+  if (empty) {
+    document.querySelectorAll(".stats_tab_container .js-plotly-plot").forEach(graph => Plotly.purge(graph));
+    return;
   }
 
   const types = group_by(items, constants.MEDIAS.types, item => item.tipo);
