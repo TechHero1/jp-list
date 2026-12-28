@@ -67,6 +67,13 @@ function bar(name, title, labels, values, colors) {
   });
 }
 
+//ignora formatos com o valor relevante sendo 0
+function bar_nonzero(name, title, labels, values, colors) {
+  const keep = values.map((value, i) => i).filter(i => values[i] != 0);
+  const pick = list => keep.map(i => list[i]);
+  bar(name, title, pick(labels), pick(values), pick(colors));
+}
+
 function gerar_stats() {
   const items = manage.list.itens;
 
@@ -91,9 +98,9 @@ function gerar_stats() {
   const moji = type_items.map(group => sum(group, "moji"));
   const minutes = type_items.map(group => group.reduce((total, item) => total + item_minutes(item.dados), 0));
 
-  bar("prog_tipo_bar", 'Progresso por formato', type_names, progress, type_colors);
-  bar("moji_tipo_bar", 'Caracteres por formato', type_names, moji, type_colors);
-  bar("horas_tipo_bar", 'Horas por formato', type_names, minutes.map(total => Math.trunc(total / 60)), type_colors);
+  bar_nonzero("prog_tipo_bar", 'Progresso por formato', type_names, progress, type_colors);
+  bar_nonzero("moji_tipo_bar", 'Caracteres por formato', type_names, moji, type_colors);
+  bar_nonzero("horas_tipo_bar", 'Horas por formato', type_names, minutes.map(total => Math.trunc(total / 60)), type_colors);
 
   const progress_of = set => type_names.reduce((total, type, i) => set.has(type) ? total + progress[i] : total, 0);
   const total_minutes = minutes.reduce((total, value) => total + value, 0);
